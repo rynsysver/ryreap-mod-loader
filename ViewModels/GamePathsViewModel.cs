@@ -9,18 +9,20 @@ namespace Ryreap.ModLoader.ViewModels;
 /// </summary>
 public sealed class GamePathsViewModel : ObservableObject
 {
-    private readonly AppSettingsStore _store;
+    private readonly AppSettingsSession _session;
     private readonly IGameLocator _locator;
     private readonly IGameLauncher _launcher;
     private readonly IGamePathPicker _picker;
     private readonly Action<string> _reportStatus;
-    private AppSettings _settings = new();
     private PathCheckResult _gameCheck;
     private PathCheckResult _launcherCheck;
 
     public GamePathsViewModel(AppSettingsStore store, IGameLocator locator, IGameLauncher launcher, IGamePathPicker picker, Action<string> reportStatus)
+        : this(new AppSettingsSession(store), locator, launcher, picker, reportStatus) { }
+
+    public GamePathsViewModel(AppSettingsSession session, IGameLocator locator, IGameLauncher launcher, IGamePathPicker picker, Action<string> reportStatus)
     {
-        _store = store;
+        _session = session;
         _locator = locator;
         _launcher = launcher;
         _picker = picker;
@@ -41,8 +43,8 @@ public sealed class GamePathsViewModel : ObservableObject
     public RelayCommand ClearLauncherCommand { get; }
     public RelayCommand RecheckCommand { get; }
 
-    public string GamePath => _settings.GamePath;
-    public string LauncherPath => _settings.LauncherPath;
+    public string GamePath => _session.Current.GamePath;
+    public string LauncherPath => _session.Current.LauncherPath;
     public string GamePathMessage => _gameCheck.Message;
     public string LauncherPathMessage => _launcherCheck.Message;
     public bool IsGamePathValid => _gameCheck.IsValid;
@@ -51,12 +53,12 @@ public sealed class GamePathsViewModel : ObservableObject
 
     public async Task InitializeAsync()
     {
-        _settings = await _store.LoadAsync();
+        await _session.LoadAsync();
         Revalidate();
         // Create settings.json with empty paths on first start, so the file exists before anything is picked.
-        if (!File.Exists(_store.FilePath))
+        if (!File.Exists(_session.FilePath))
         {
-            try { await _store.SaveAsync(_settings); }
+            try { await _session.SaveAsync(); }
             catch (Exception exception) { _reportStatus($"Could not save settings: {exception.Message}"); }
         }
     }
@@ -77,9 +79,10 @@ public sealed class GamePathsViewModel : ObservableObject
 
     private async Task UpdateAsync(Action<AppSettings> change)
     {
-        change(_settings);
+        // Apply and re-check right away (the UI updates immediately), then save the shared settings.
+        change(_session.Current);
         Revalidate();
-        try { await _store.SaveAsync(_settings); }
+        try { await _session.SaveAsync(); }
         catch (Exception exception) { _reportStatus($"Could not save settings: {exception.Message}"); }
     }
 

@@ -26,10 +26,19 @@ public sealed class MainViewModel : ObservableObject
         _packCatalog = new PackCatalogService(PacksDirectory);
         _packInstaller = new PackInstallService(PacksDirectory);
         var launcher = new GameLauncher();
+        // One shared settings.json for game paths and pack repositories, so neither overwrites the other.
+        var settings = new AppSettingsSession(new AppSettingsStore(Path.Combine(dataDirectory, "settings.json")));
         GamePaths = new GamePathsViewModel(
-            new AppSettingsStore(Path.Combine(dataDirectory, "settings.json")),
+            settings,
             new GameLocator(), launcher, new GamePathPicker(),
             message => StatusMessage = message);
+        PackRepositories = new PackRepositoryViewModel(
+            settings, new PackRepositoryClient(), _packInstaller,
+            installedPackIds: () => _catalog.Keys.ToList(),
+            confirmReplace: manifest => System.Windows.MessageBox.Show(
+                $"{manifest.Name} is already installed. Replace it with version {manifest.Version} from the repository?",
+                "Replace installed pack?", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning) == System.Windows.MessageBoxResult.Yes,
+            onInstalled: RefreshAsync);
         Launch = new LaunchViewModel(
             GamePaths, launcher,
             new ProfileSnapshotService(Path.Combine(dataDirectory, "profiles.json"), Path.Combine(dataDirectory, "snapshots")),
@@ -70,6 +79,7 @@ public sealed class MainViewModel : ObservableObject
     public string PacksDirectory { get; }
     public GamePathsViewModel GamePaths { get; }
     public LaunchViewModel Launch { get; }
+    public PackRepositoryViewModel PackRepositories { get; }
 
     public ProfileViewModel? SelectedProfile
     {

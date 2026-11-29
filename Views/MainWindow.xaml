@@ -41,6 +41,7 @@
           <WrapPanel>
             <TextBlock Text="Packs in profile" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
             <Button Content="Install pack" Command="{Binding InstallPackCommand}"/>
+            <Button Content="Pack repositories…" Click="OpenPackRepositories_Click" ToolTip="Browse and install data-only packs from a repository you add"/>
             <Button Content="Open packs folder" Command="{Binding OpenPacksFolderCommand}"/>
             <Button Content="Refresh" Command="{Binding RefreshCommand}"/>
           </WrapPanel>

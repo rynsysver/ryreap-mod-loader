@@ -1,0 +1,74 @@
+<Window x:Class="Ryreap.ModLoader.Views.PackRepositoryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Pack repositories" Height="560" Width="860" MinHeight="420" MinWidth="680"
+        Background="#15171D" Foreground="#F1F2F6" WindowStartupLocation="CenterOwner">
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+    <Style TargetType="Button"><Setter Property="Margin" Value="0,0,8,0"/><Setter Property="Padding" Value="10,6"/></Style>
+    <Style TargetType="ListBox"><Setter Property="Background" Value="#20232B"/><Setter Property="BorderBrush" Value="#363A45"/><Setter Property="Foreground" Value="#F1F2F6"/></Style>
+    <Style TargetType="ListBoxItem"><Setter Property="Foreground" Value="#F1F2F6"/><Setter Property="Padding" Value="6,4"/></Style>
+  </Window.Resources>
+  <Grid Margin="16">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+
+    <!-- Repository list (stored in Ryreap's settings.json). -->
+    <Border Grid.Column="0" Padding="12" Background="#20232B" BorderBrush="#363A45" BorderThickness="1" CornerRadius="6" Margin="0,0,12,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+          <TextBlock Text="Repositories" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6"/>
+          <TextBlock Text="Paste an https:// link to a repository's index.json. Nothing is downloaded until you click Browse or Install."
+                     TextWrapping="Wrap" Opacity=".7" FontSize="11" Margin="0,0,0,8"/>
+          <TextBox Text="{Binding NewRepositoryUrl, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
+          <WrapPanel Margin="0,0,0,8">
+            <Button Content="Add" Command="{Binding AddRepositoryCommand}"/>
+            <Button Content="Remove" Command="{Binding RemoveRepositoryCommand}"/>
+          </WrapPanel>
+        </StackPanel>
+        <Button DockPanel.Dock="Bottom" Content="Browse" Command="{Binding BrowseCommand}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                ToolTip="Download this repository's index.json and list its packs"/>
+        <ListBox ItemsSource="{Binding Repositories}" SelectedItem="{Binding SelectedRepository}">
+          <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <!-- Packs listed by the selected repository. -->
+    <Border Grid.Column="1" Padding="12" Background="#20232B" BorderBrush="#363A45" BorderThickness="1" CornerRadius="6">
+      <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+          <Button DockPanel.Dock="Right" Content="Install" Command="{Binding InstallCommand}" Margin="0"
+                  ToolTip="Download this pack, check its SHA-256 against index.json, then validate and install it like any other pack"/>
+          <StackPanel>
+            <TextBlock Text="Available packs" FontSize="18" FontWeight="SemiBold"/>
+            <TextBlock Text="{Binding RepositoryTitle}" Opacity=".7"/>
+          </StackPanel>
+        </DockPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Notes}" Foreground="#FFB45F" TextWrapping="Wrap" FontSize="11" Margin="0,8,0,0"/>
+        <ListBox ItemsSource="{Binding Packs}" SelectedItem="{Binding SelectedPack}" HorizontalContentAlignment="Stretch"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <StackPanel Margin="4">
+                <DockPanel>
+                  <Border DockPanel.Dock="Right" Background="#2B4A35" CornerRadius="3" Padding="6,1"
+                          Visibility="{Binding IsInstalled, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <TextBlock Text="{Binding InstalledText}" FontSize="11"/>
+                  </Border>
+                  <TextBlock FontWeight="SemiBold"><Run Text="{Binding Name, Mode=OneWay}"/><Run Text="  "/><Run Text="{Binding Version, Mode=OneWay}"/></TextBlock>
+                </DockPanel>
+                <TextBlock Text="{Binding Author, StringFormat=by {0}}" Opacity=".7" FontSize="12"/>
+                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Opacity=".85" FontSize="12" Margin="0,2,0,0"/>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12,0,0" Padding="10" Background="#20232B" BorderBrush="#363A45" BorderThickness="1" CornerRadius="6">
+      <TextBlock Text="{Binding Message}" TextWrapping="Wrap"/>
+    </Border>
+  </Grid>
+</Window>
