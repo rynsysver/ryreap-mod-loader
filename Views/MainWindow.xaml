@@ -168,9 +168,27 @@
 
     <Border Grid.Row="2" Grid.ColumnSpan="3" Margin="0,14,0,0" Padding="10" Background="#20232B" BorderBrush="#363A45" BorderThickness="1" CornerRadius="6">
       <DockPanel>
-        <!-- Enabled only when both game paths are valid. It does not start the game yet. -->
-        <Button DockPanel.Dock="Right" Content="Launch MeowNet" Command="{Binding GamePaths.LaunchCommand}" Margin="8,0,0,0"
-                ToolTip="Enabled when the game folder and launcher are valid. Starting the game comes in a later update."/>
+        <!-- Enabled only when both game paths are valid. Starts the chosen launcher unchanged (no arguments). -->
+        <Button DockPanel.Dock="Right" Content="Launch MeowNet" Command="{Binding Launch.LaunchCommand}" Margin="8,0,0,0"
+                ToolTip="Starts the launcher you chose, exactly as it is. Enabled when the game folder and launcher are valid."/>
+        <!-- Shown after the launcher starts. -->
+        <Border DockPanel.Dock="Right" Background="#2B3A55" CornerRadius="4" Padding="8,4" Margin="8,0,0,0"
+                Visibility="{Binding Launch.ShowStartedPrompt, Converter={StaticResource BooleanToVisibilityConverter}}">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="Did the game start OK?" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <Button Content="Yes" Command="{Binding Launch.GameStartedYesCommand}"/>
+            <Button Content="No" Command="{Binding Launch.GameStartedNoCommand}" Margin="0"/>
+          </StackPanel>
+        </Border>
+        <!-- Shown after "No" when a last-known-good snapshot exists. -->
+        <Border DockPanel.Dock="Right" Background="#4A3420" CornerRadius="4" Padding="8,4" Margin="8,0,0,0"
+                Visibility="{Binding Launch.ShowRestoreOffer, Converter={StaticResource BooleanToVisibilityConverter}}">
+          <StackPanel Orientation="Horizontal">
+            <Button Content="Restore last working profiles" Command="{Binding Launch.RestoreCommand}"
+                    ToolTip="Replaces Ryreap's profiles with the last set you said worked. Game files are not touched."/>
+            <Button Content="Dismiss" Command="{Binding Launch.DismissCommand}" Margin="0"/>
+          </StackPanel>
+        </Border>
         <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Opacity=".8" TextWrapping="Wrap"/>
       </DockPanel>
     </Border>

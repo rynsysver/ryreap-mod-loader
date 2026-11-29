@@ -46,12 +46,18 @@ public sealed class MockGameLauncher : IGameLauncher
     private readonly GameLauncher _real = new();
     public List<string> LaunchRequests { get; } = [];
     public LaunchResult NextResult { get; set; } = new(true, "Mock launch succeeded.", 1234);
+    /// <summary>If set, LaunchAsync throws this instead of returning.</summary>
+    public Exception? ThrowOnLaunch { get; set; }
+    /// <summary>Runs at the moment of launch, e.g. to check that a snapshot already exists.</summary>
+    public Action? OnLaunch { get; set; }
 
     public PathCheckResult ValidateLauncher(string? path) => _real.ValidateLauncher(path);
 
     public Task<LaunchResult> LaunchAsync(string launcherPath, CancellationToken cancellationToken = default)
     {
         LaunchRequests.Add(launcherPath);
+        OnLaunch?.Invoke();
+        if (ThrowOnLaunch is not null) throw ThrowOnLaunch;
         return Task.FromResult(NextResult);
     }
 }

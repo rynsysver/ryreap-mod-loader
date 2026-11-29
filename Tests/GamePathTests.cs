@@ -161,7 +161,6 @@ public sealed class GamePathsViewModelTests : IDisposable
     {
         var viewModel = await CreateAsync();
         Assert.False(viewModel.CanLaunch);
-        Assert.False(viewModel.LaunchCommand.CanExecute(null));
         Assert.Contains("isn't set", viewModel.GamePathMessage);
         Assert.Contains("isn't set", viewModel.LauncherPathMessage);
     }
@@ -186,7 +185,6 @@ public sealed class GamePathsViewModelTests : IDisposable
         await viewModel.SetLauncherPathAsync(_game.LauncherPath);
 
         Assert.True(viewModel.CanLaunch);
-        Assert.True(viewModel.LaunchCommand.CanExecute(null));
 
         var saved = await Store.LoadAsync();
         Assert.Equal(_game.GameFolder, saved.GamePath);
@@ -244,16 +242,4 @@ public sealed class GamePathsViewModelTests : IDisposable
         Assert.False(viewModel.CanLaunch);
     }
 
-    [Fact]
-    public async Task LaunchButton_DoesNotStartTheGameYet()
-    {
-        var viewModel = await CreateAsync();
-        await viewModel.SetGamePathAsync(_game.GameFolder);
-        await viewModel.SetLauncherPathAsync(_game.LauncherPath);
-
-        viewModel.LaunchCommand.Execute(null);
-
-        Assert.Empty(_launcher.LaunchRequests);
-        Assert.Equal(GamePathsViewModel.LaunchNotEnabledMessage, _status.Last());
-    }
 }
