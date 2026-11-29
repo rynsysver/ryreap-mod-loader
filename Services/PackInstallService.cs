@@ -126,6 +126,14 @@ public sealed class PackInstallService
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (!actual.SetEquals(expected))
             throw new PackInstallException("Every packed file must be listed exactly once in pack.json with its SHA-256 and size.");
+
+        // Packs are data-only: refuse programs and scripts by extension or by header, for every install source.
+        foreach (var path in Directory.EnumerateFiles(packRoot, "*", SearchOption.AllDirectories))
+        {
+            var relative = NormalizeRelative(Path.GetRelativePath(packRoot, path));
+            if (string.Equals(relative, "pack.json", StringComparison.OrdinalIgnoreCase)) continue;
+            PackContentRules.EnsureDataOnly(path, relative, message => new PackInstallException(message));
+        }
         return manifest;
     }
 

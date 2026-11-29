@@ -13,4 +13,7 @@ public sealed class AppSettings
 
     /// <summary>The launcher .exe the user picked. Empty until they pick one.</summary>
     public string LauncherPath { get; set; } = string.Empty;
+
+    /// <summary>Pack repository index URLs (https only) the user added. Empty by default: there is no bundled repository.</summary>
+    public List<string> PackRepositories { get; set; } = [];
 }

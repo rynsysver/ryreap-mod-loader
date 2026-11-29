@@ -33,14 +33,8 @@ public static class PackBuilder
     private static readonly Regex VersionPattern = new(@"^\d+\.\d+\.\d+$", RegexOptions.CultureInvariant);
     private static readonly DateTimeOffset FixedZipTimestamp = new(2024, 8, 10, 0, 0, 0, TimeSpan.Zero);
 
-    /// <summary>Packs must stay data-only: these types are refused.</summary>
-    public static readonly IReadOnlySet<string> BlockedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-    {
-        ".exe", ".dll", ".com", ".scr", ".pif", ".cpl", ".msi", ".msp", ".msix", ".appx", ".sys", ".drv", ".ocx",
-        ".bat", ".cmd", ".ps1", ".psm1", ".psd1", ".ps1xml", ".vbs", ".vbe", ".js", ".jse", ".mjs", ".cjs", ".wsf", ".wsh",
-        ".hta", ".jar", ".py", ".pyw", ".sh", ".lnk", ".url", ".reg", ".inf", ".scf", ".application", ".gadget",
-        ".so", ".dylib", ".apk", ".class", ".wasm"
-    };
+    /// <summary>Packs must stay data-only: the same blocked types the installer refuses.</summary>
+    public static IReadOnlySet<string> BlockedExtensions => PackContentRules.BlockedExtensions;
 
     /// <summary>Test-only hook: lets a test damage the zip to prove the self-check blocks bad output. Always null in the tool.</summary>
     internal static Action<string>? AfterZipWrittenForTests;
@@ -162,14 +156,8 @@ public static class PackBuilder
     {
         try
         {
+            PackContentRules.EnsureDataOnly(fullPath, relativePath, message => new PackBuildException(message));
             await using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
-            var header = new byte[4];
-            var read = await stream.ReadAtLeastAsync(header, 4, throwOnEndOfStream: false, cancellationToken);
-            if (read >= 2 && header[0] == (byte)'M' && header[1] == (byte)'Z')
-                throw new PackBuildException($"Packs are data-only; this file is a Windows program even though its name doesn't say so: {relativePath}");
-            if (read >= 4 && header[0] == 0x7F && header[1] == (byte)'E' && header[2] == (byte)'L' && header[3] == (byte)'F')
-                throw new PackBuildException($"Packs are data-only; this file is a program: {relativePath}");
-            stream.Position = 0;
             var hash = await SHA256.HashDataAsync(stream, cancellationToken);
             return (stream.Length, Convert.ToHexString(hash).ToLowerInvariant());
         }

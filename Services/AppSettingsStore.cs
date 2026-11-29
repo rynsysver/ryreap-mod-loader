@@ -28,6 +28,7 @@ public sealed class AppSettingsStore
             var settings = JsonSerializer.Deserialize<AppSettings>(bytes, JsonOptions) ?? new AppSettings();
             settings.GamePath ??= string.Empty;
             settings.LauncherPath ??= string.Empty;
+            settings.PackRepositories = (settings.PackRepositories ?? []).Where(url => !string.IsNullOrWhiteSpace(url)).ToList();
             return settings;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
@@ -61,4 +62,34 @@ public sealed class AppSettingsStore
             _saveLock.Release();
         }
     }
+}
+
+/// <summary>
+/// One shared copy of settings.json for the whole app, so different parts (game paths, pack repositories)
+/// never overwrite each other's changes.
+/// </summary>
+public sealed class AppSettingsSession
+{
+    private readonly AppSettingsStore _store;
+    private Task? _loading;
+
+    public AppSettingsSession(AppSettingsStore store) => _store = store;
+
+    public AppSettings Current { get; private set; } = new();
+    public string FilePath => _store.FilePath;
+
+    /// <summary>Loads settings.json once; later calls return the same load.</summary>
+    public Task LoadAsync() => _loading ??= LoadCoreAsync();
+
+    private async Task LoadCoreAsync() => Current = await _store.LoadAsync();
+
+    /// <summary>Applies a change to the shared settings and saves the whole file.</summary>
+    public async Task UpdateAsync(Action<AppSettings> change)
+    {
+        await LoadAsync();
+        change(Current);
+        await _store.SaveAsync(Current);
+    }
+
+    public Task SaveAsync() => _store.SaveAsync(Current);
 }
