@@ -12,6 +12,7 @@ public sealed class ProfileStore
     };
 
     private readonly string _path;
+    private readonly SemaphoreSlim _saveLock = new(1, 1);
 
     public ProfileStore(string path) => _path = Path.GetFullPath(path);
 
@@ -23,14 +24,32 @@ public sealed class ProfileStore
             ?? new ProfileDocument();
     }
 
+    /// <summary>
+    /// Saves are often requested several at once (e.g. every setting saving its default while a pack loads),
+    /// so they run one at a time and each writes its own temp file before atomically replacing profiles.json.
+    /// </summary>
     public async Task SaveAsync(ProfileDocument document, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(document);
-        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-        var temporaryPath = _path + ".tmp";
-        await using (var stream = File.Create(temporaryPath))
-            await JsonSerializer.SerializeAsync(stream, document, JsonOptions, cancellationToken);
+        // Snapshot synchronously on the caller's thread so later edits can't change the document mid-write.
+        var json = JsonSerializer.SerializeToUtf8Bytes(document, JsonOptions);
 
-        File.Move(temporaryPath, _path, overwrite: true);
+        await _saveLock.WaitAsync(cancellationToken);
+        var temporaryPath = $"{_path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+            await File.WriteAllBytesAsync(temporaryPath, json, cancellationToken);
+            File.Move(temporaryPath, _path, overwrite: true);
+        }
+        catch
+        {
+            try { File.Delete(temporaryPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            throw;
+        }
+        finally
+        {
+            _saveLock.Release();
+        }
     }
 }
