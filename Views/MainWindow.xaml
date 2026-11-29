@@ -15,7 +15,7 @@
     <Style TargetType="ListBoxItem"><Setter Property="Foreground" Value="#F1F2F6"/><Setter Property="Padding" Value="6,4"/></Style>
   </Window.Resources>
   <Grid Margin="16">
-    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <Grid.ColumnDefinitions><ColumnDefinition Width="250"/><ColumnDefinition Width="*"/><ColumnDefinition Width="310"/></Grid.ColumnDefinitions>
 
     <Border Grid.Column="0" Padding="12" Background="#20232B" BorderBrush="#363A45" BorderThickness="1" CornerRadius="6" Margin="0,0,12,0">
@@ -120,10 +120,58 @@
       </StackPanel>
     </Border>
 
-    <Border Grid.Row="1" Grid.ColumnSpan="3" Margin="0,14,0,0" Padding="10" Background="#20232B" BorderBrush="#363A45" BorderThickness="1" CornerRadius="6">
+    <!-- Game paths: chosen by the user, stored in Ryreap's own settings.json. -->
+    <Border Grid.Row="1" Grid.ColumnSpan="3" Margin="0,14,0,0" Padding="10" Background="#20232B" BorderBrush="#363A45" BorderThickness="1" CornerRadius="6"
+            DataContext="{Binding GamePaths}">
+      <Border.Resources>
+        <Style x:Key="PathMessage" TargetType="TextBlock">
+          <Setter Property="Foreground" Value="#FFB45F"/>
+          <Setter Property="TextWrapping" Value="Wrap"/>
+          <Setter Property="VerticalAlignment" Value="Center"/>
+          <Setter Property="Margin" Value="8,0,0,0"/>
+        </Style>
+      </Border.Resources>
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="2*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Game folder" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding GamePath, Mode=OneWay}" IsReadOnly="True" VerticalAlignment="Center" ToolTip="{Binding GamePath}"/>
+        <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0">
+          <Button Content="Browse…" Command="{Binding BrowseGameFolderCommand}"/>
+          <Button Content="Clear" Command="{Binding ClearGameFolderCommand}"/>
+        </StackPanel>
+        <TextBlock Grid.Row="0" Grid.Column="3" Text="{Binding GamePathMessage}">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource PathMessage}">
+              <Style.Triggers><DataTrigger Binding="{Binding IsGamePathValid}" Value="True"><Setter Property="Foreground" Value="#7FD99A"/></DataTrigger></Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+
+        <TextBlock Grid.Row="1" Text="Launcher" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,8,10,0"/>
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding LauncherPath, Mode=OneWay}" IsReadOnly="True" VerticalAlignment="Center" Margin="0,8,0,0" ToolTip="{Binding LauncherPath}"/>
+        <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Margin="8,8,0,0">
+          <Button Content="Browse…" Command="{Binding BrowseLauncherCommand}"/>
+          <Button Content="Clear" Command="{Binding ClearLauncherCommand}"/>
+          <Button Content="Recheck" Command="{Binding RecheckCommand}" ToolTip="Check both paths again"/>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding LauncherPathMessage}" Margin="8,8,0,0">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource PathMessage}">
+              <Style.Triggers><DataTrigger Binding="{Binding IsLauncherPathValid}" Value="True"><Setter Property="Foreground" Value="#7FD99A"/></DataTrigger></Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="2" Grid.ColumnSpan="3" Margin="0,14,0,0" Padding="10" Background="#20232B" BorderBrush="#363A45" BorderThickness="1" CornerRadius="6">
       <DockPanel>
-        <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Opacity=".8"/>
-        <Button DockPanel.Dock="Right" Content="Launch MeowNet" IsEnabled="False" ToolTip="Coming next" Margin="8,0,0,0"/>
+        <!-- Enabled only when both game paths are valid. It does not start the game yet. -->
+        <Button DockPanel.Dock="Right" Content="Launch MeowNet" Command="{Binding GamePaths.LaunchCommand}" Margin="8,0,0,0"
+                ToolTip="Enabled when the game folder and launcher are valid. Starting the game comes in a later update."/>
+        <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Opacity=".8" TextWrapping="Wrap"/>
       </DockPanel>
     </Border>
   </Grid>

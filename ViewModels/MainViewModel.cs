@@ -25,6 +25,10 @@ public sealed class MainViewModel : ObservableObject
         PacksDirectory = Path.Combine(dataDirectory, "Packs");
         _packCatalog = new PackCatalogService(PacksDirectory);
         _packInstaller = new PackInstallService(PacksDirectory);
+        GamePaths = new GamePathsViewModel(
+            new AppSettingsStore(Path.Combine(dataDirectory, "settings.json")),
+            new GameLocator(), new GameLauncher(), new GamePathPicker(),
+            message => StatusMessage = message);
 
         CreateProfileCommand = new RelayCommand(CreateProfile);
         RenameProfileCommand = new RelayCommand(RenameProfile, () => SelectedProfile is not null && !string.IsNullOrWhiteSpace(ProfileNameEdit));
@@ -56,6 +60,7 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand AddToProfileCommand { get; }
     public RelayCommand RemoveFromProfileCommand { get; }
     public string PacksDirectory { get; }
+    public GamePathsViewModel GamePaths { get; }
 
     public ProfileViewModel? SelectedProfile
     {
@@ -118,6 +123,7 @@ public sealed class MainViewModel : ObservableObject
                 await _profileStore.SaveAsync(_document);
             }
 
+            await GamePaths.InitializeAsync();
             await RefreshCatalogAsync();
             if (MakeExistingProfileNamesUnique()) await _profileStore.SaveAsync(_document);
             Profiles.Clear();
