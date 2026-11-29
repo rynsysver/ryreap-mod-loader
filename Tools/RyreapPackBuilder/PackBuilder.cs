@@ -42,6 +42,9 @@ public static class PackBuilder
         ".so", ".dylib", ".apk", ".class", ".wasm"
     };
 
+    /// <summary>Test-only hook: lets a test damage the zip to prove the self-check blocks bad output. Always null in the tool.</summary>
+    internal static Action<string>? AfterZipWrittenForTests;
+
     public static async Task<PackBuildResult> BuildAsync(PackBuildOptions options, CancellationToken cancellationToken = default)
     {
         ValidateOptions(options);
@@ -73,6 +76,7 @@ public static class PackBuilder
             var workZip = Path.Combine(work, zipName);
             await File.WriteAllBytesAsync(workManifest, manifestBytes, cancellationToken);
             WriteZip(workZip, manifestBytes, entries.Select(e => (e.RelativePath, e.FullPath)).ToList());
+            AfterZipWrittenForTests?.Invoke(workZip);
 
             var manifest = await SelfCheckAsync(workZip, work, cancellationToken);
 

@@ -13,6 +13,9 @@
     <AssemblyName>RyreapPackBuilder</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Ryreap.ModLoader.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\Ryreap.ModLoader.csproj" />
   </ItemGroup>
 </Project>

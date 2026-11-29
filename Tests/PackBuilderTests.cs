@@ -292,6 +292,28 @@ public sealed class PackBuilderTests : IDisposable
         Assert.False(File.Exists(Path.Combine(Output, "ryn.test-pack-1.2.3.zip")));
     }
 
+    [Fact]
+    public async Task SelfCheck_BlocksAPackTheInstallerWouldReject_AndWritesNothing()
+    {
+        // Simulate a builder bug: sneak an unlisted file into the zip after it is written.
+        PackBuilder.AfterZipWrittenForTests = zipPath =>
+        {
+            using var archive = ZipFile.Open(zipPath, ZipArchiveMode.Update);
+            using var writer = new StreamWriter(archive.CreateEntry("unlisted.txt").Open());
+            writer.Write("not in pack.json");
+        };
+        try
+        {
+            var error = await Assert.ThrowsAsync<PackBuildException>(() => PackBuilder.BuildAsync(Options()));
+            Assert.Contains("Self-check failed", error.Message);
+            Assert.False(Directory.Exists(Output));
+        }
+        finally
+        {
+            PackBuilder.AfterZipWrittenForTests = null;
+        }
+    }
+
     // ---- Tampering ----
 
     [Fact]
