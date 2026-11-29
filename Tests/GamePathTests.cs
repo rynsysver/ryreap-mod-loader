@@ -167,6 +167,17 @@ public sealed class GamePathsViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task FirstStart_CreatesSettingsFile_WithEmptyPaths()
+    {
+        await CreateAsync();
+        var path = Path.Combine(_settingsDirectory, "settings.json");
+        Assert.True(File.Exists(path));
+        using var json = JsonDocument.Parse(await File.ReadAllBytesAsync(path));
+        Assert.Equal(string.Empty, json.RootElement.GetProperty("gamePath").GetString());
+        Assert.Equal(string.Empty, json.RootElement.GetProperty("launcherPath").GetString());
+    }
+
+    [Fact]
     public async Task ValidPaths_EnableLaunch_AndAreSaved()
     {
         var viewModel = await CreateAsync();

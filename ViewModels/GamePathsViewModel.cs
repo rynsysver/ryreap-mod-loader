@@ -57,6 +57,12 @@ public sealed class GamePathsViewModel : ObservableObject
     {
         _settings = await _store.LoadAsync();
         Revalidate();
+        // Create settings.json with empty paths on first start, so the file exists before anything is picked.
+        if (!File.Exists(_store.FilePath))
+        {
+            try { await _store.SaveAsync(_settings); }
+            catch (Exception exception) { _reportStatus($"Could not save settings: {exception.Message}"); }
+        }
     }
 
     public Task SetGamePathAsync(string? path) => UpdateAsync(settings => settings.GamePath = (path ?? string.Empty).Trim());
