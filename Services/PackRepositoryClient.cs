@@ -246,11 +246,15 @@ public sealed class PackRepositoryClient : IDisposable
 /// Install from a repository: download the zip to a temp file, check its SHA-256 against index.json, and only then hand it
 /// to the same <see cref="PackInstallService"/> every local install uses. The temp file is always deleted.
 /// </summary>
-public sealed class PackRepositoryInstaller(PackRepositoryClient client, PackInstallService installer)
+public sealed class PackRepositoryInstaller(PackRepositoryClient client, PackInstallService installer, string? tempDirectory = null)
 {
+    /// <summary>Where downloads are kept until installed (default: the system temp folder).</summary>
+    public string TempDirectory { get; } = tempDirectory ?? Path.GetTempPath();
+
     public async Task<PackInstallResult> InstallAsync(PackRepositoryEntry entry, bool replaceExisting, CancellationToken cancellationToken = default)
     {
-        var tempZip = Path.Combine(Path.GetTempPath(), $"ryreap-repo-{Guid.NewGuid():N}.zip");
+        Directory.CreateDirectory(TempDirectory);
+        var tempZip = Path.Combine(TempDirectory, $"ryreap-repo-{Guid.NewGuid():N}.zip");
         try
         {
             await client.DownloadPackAsync(entry, tempZip, cancellationToken); // throws (and deletes) on hash mismatch

@@ -42,11 +42,12 @@ public sealed class PackRepositoryViewModel : ObservableObject
         PackInstallService installService,
         Func<IReadOnlyCollection<string>> installedPackIds,
         Func<PackManifest, bool> confirmReplace,
-        Func<Task> onInstalled)
+        Func<Task> onInstalled,
+        string? downloadTempDirectory = null)
     {
         _settings = settings;
         _client = client;
-        _installer = new PackRepositoryInstaller(client, installService);
+        _installer = new PackRepositoryInstaller(client, installService, downloadTempDirectory);
         _installedPackIds = installedPackIds;
         _confirmReplace = confirmReplace;
         _onInstalled = onInstalled;

@@ -84,7 +84,8 @@ public sealed class PackRepositoryTests : IDisposable
             Client(limits), installService,
             installedPackIds: () => Directory.Exists(Packs) ? Directory.GetDirectories(Packs).Select(path => Path.GetFileName(path)!).ToList() : [],
             confirmReplace: manifest => { prompts.Add(manifest); return confirmReplace; },
-            onInstalled: () => { reloads.Add(1); return Task.CompletedTask; });
+            onInstalled: () => { reloads.Add(1); return Task.CompletedTask; },
+            downloadTempDirectory: DownloadTemp);
         await viewModel.InitializeAsync();
         return (viewModel, reloads, prompts);
     }
@@ -98,7 +99,9 @@ public sealed class PackRepositoryTests : IDisposable
     }
 
     private bool PackInstalled(string id) => Directory.Exists(Path.Combine(Packs, id));
-    private string[] LeftoverRepoTempFiles() => Directory.GetFiles(Path.GetTempPath(), "ryreap-repo-*.zip");
+    /// <summary>This test's own download folder, so leftovers from other runs can't affect the check.</summary>
+    private string DownloadTemp => Path.Combine(_root, "downloads");
+    private string[] LeftoverRepoTempFiles() => Directory.Exists(DownloadTemp) ? Directory.GetFiles(DownloadTemp) : [];
 
     // ---- Index ----
 
