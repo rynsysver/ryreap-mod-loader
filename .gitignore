@@ -8,3 +8,4 @@ launch.token
 client.cache
 *.tmp
 work/
+TestResults/

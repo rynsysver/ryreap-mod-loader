@@ -1,0 +1,100 @@
+# Builds Ryreap Mod Loader (app + Tools/RyreapPackBuilder + tests) and runs every test.
+# Runs on every pull request and on pushes to main. Read-only: no secrets, no publishing, no deploys.
+# See docs/CI.md.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The workflow can only read the repository.
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request cancels the older run.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+  # The test project references the app and the pack builder, so building it builds all three.
+  TEST_PROJECT: Tests/Ryreap.ModLoader.Tests.csproj
+
+jobs:
+  build-and-test:
+    name: Build and test (Windows, .NET 8)
+    runs-on: windows-latest # the app is WPF, which needs Windows
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET 8 SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: dotnet restore $env:TEST_PROJECT
+
+      - name: Build (Release)
+        run: dotnet build $env:TEST_PROJECT --configuration Release --no-restore
+
+      - name: Test
+        run: >
+          dotnet test $env:TEST_PROJECT
+          --configuration Release --no-build
+          --logger "trx;LogFileName=test-results.trx"
+          --logger "console;verbosity=normal"
+          --results-directory TestResults
+
+      - name: Test summary
+        if: always()
+        run: |
+          $trx = Get-ChildItem -Path TestResults -Filter *.trx -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $trx) {
+            $message = "No test results were produced. The build probably failed before tests ran; open the 'Build (Release)' step."
+            Write-Output $message
+            "## Test results`n`n$message" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            exit 0
+          }
+          [xml]$results = Get-Content -Raw -Path $trx.FullName
+          $counters = $results.TestRun.ResultSummary.Counters
+          $line = "Total: $($counters.total)  Passed: $($counters.passed)  Failed: $($counters.failed)  Not run: $($counters.notExecuted)"
+          Write-Output $line
+          $summary = @("## Test results", "", $line)
+          $failed = @($results.TestRun.Results.UnitTestResult | Where-Object { $_.outcome -eq 'Failed' } | ForEach-Object { $_.testName })
+          if ($failed.Count -gt 0) {
+            Write-Output "Failed tests:"
+            $failed | ForEach-Object { Write-Output "  $_" }
+            $summary += "", "### Failed tests", ""
+            $summary += $failed | ForEach-Object { "- ``$_``" }
+          }
+          $summary -join "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Upload test results (.trx)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results
+          path: TestResults/*.trx
+          if-no-files-found: warn
+          retention-days: 14
