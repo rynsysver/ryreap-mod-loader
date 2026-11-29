@@ -4,13 +4,11 @@ using Ryreap.ModLoader.Services;
 namespace Ryreap.ModLoader.ViewModels;
 
 /// <summary>
-/// The "Game paths" area: lets the user pick the game folder and launcher, validates them,
-/// and enables the Launch button only when both are valid. It does not start the game yet.
+/// The "Game paths" area: lets the user pick the game folder and launcher and validates them.
+/// <see cref="CanLaunch"/> tells the Launch button (see LaunchViewModel) whether both are valid.
 /// </summary>
 public sealed class GamePathsViewModel : ObservableObject
 {
-    public const string LaunchNotEnabledMessage = "Game paths look valid. Starting the game isn't enabled yet; that comes in a later update.";
-
     private readonly AppSettingsStore _store;
     private readonly IGameLocator _locator;
     private readonly IGameLauncher _launcher;
@@ -35,7 +33,6 @@ public sealed class GamePathsViewModel : ObservableObject
         ClearGameFolderCommand = new RelayCommand(() => _ = SetGamePathAsync(string.Empty), () => GamePath.Length > 0);
         ClearLauncherCommand = new RelayCommand(() => _ = SetLauncherPathAsync(string.Empty), () => LauncherPath.Length > 0);
         RecheckCommand = new RelayCommand(Revalidate);
-        LaunchCommand = new RelayCommand(Launch, () => CanLaunch);
     }
 
     public RelayCommand BrowseGameFolderCommand { get; }
@@ -43,7 +40,6 @@ public sealed class GamePathsViewModel : ObservableObject
     public RelayCommand ClearGameFolderCommand { get; }
     public RelayCommand ClearLauncherCommand { get; }
     public RelayCommand RecheckCommand { get; }
-    public RelayCommand LaunchCommand { get; }
 
     public string GamePath => _settings.GamePath;
     public string LauncherPath => _settings.LauncherPath;
@@ -77,7 +73,6 @@ public sealed class GamePathsViewModel : ObservableObject
             OnPropertyChanged(name);
         ClearGameFolderCommand.RaiseCanExecuteChanged();
         ClearLauncherCommand.RaiseCanExecuteChanged();
-        LaunchCommand.RaiseCanExecuteChanged();
     }
 
     private async Task UpdateAsync(Action<AppSettings> change)
@@ -88,12 +83,4 @@ public sealed class GamePathsViewModel : ObservableObject
         catch (Exception exception) { _reportStatus($"Could not save settings: {exception.Message}"); }
     }
 
-    private void Launch()
-    {
-        // Re-check right before acting, in case files moved since the last check.
-        Revalidate();
-        if (!CanLaunch) { _reportStatus("Game paths are not valid. Check the Game paths section."); return; }
-        // Deliberately does not call _launcher.LaunchAsync yet: starting the game is a later task.
-        _reportStatus(LaunchNotEnabledMessage);
-    }
 }

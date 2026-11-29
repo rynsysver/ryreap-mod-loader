@@ -25,10 +25,18 @@ public sealed class MainViewModel : ObservableObject
         PacksDirectory = Path.Combine(dataDirectory, "Packs");
         _packCatalog = new PackCatalogService(PacksDirectory);
         _packInstaller = new PackInstallService(PacksDirectory);
+        var launcher = new GameLauncher();
         GamePaths = new GamePathsViewModel(
             new AppSettingsStore(Path.Combine(dataDirectory, "settings.json")),
-            new GameLocator(), new GameLauncher(), new GamePathPicker(),
+            new GameLocator(), launcher, new GamePathPicker(),
             message => StatusMessage = message);
+        Launch = new LaunchViewModel(
+            GamePaths, launcher,
+            new ProfileSnapshotService(Path.Combine(dataDirectory, "profiles.json"), Path.Combine(dataDirectory, "snapshots")),
+            new AppLog(Path.Combine(dataDirectory, "logs")),
+            flushProfilesAsync: () => _profileStore.SaveAsync(_document),
+            restoreProfilesAsync: ApplyRestoredProfilesAsync,
+            reportStatus: message => StatusMessage = message);
 
         CreateProfileCommand = new RelayCommand(CreateProfile);
         RenameProfileCommand = new RelayCommand(RenameProfile, () => SelectedProfile is not null && !string.IsNullOrWhiteSpace(ProfileNameEdit));
@@ -61,6 +69,7 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand RemoveFromProfileCommand { get; }
     public string PacksDirectory { get; }
     public GamePathsViewModel GamePaths { get; }
+    public LaunchViewModel Launch { get; }
 
     public ProfileViewModel? SelectedProfile
     {
@@ -126,15 +135,39 @@ public sealed class MainViewModel : ObservableObject
             await GamePaths.InitializeAsync();
             await RefreshCatalogAsync();
             if (MakeExistingProfileNamesUnique()) await _profileStore.SaveAsync(_document);
-            Profiles.Clear();
-            foreach (var profile in _document.Profiles) Profiles.Add(new ProfileViewModel(profile));
-            SelectedProfile = Profiles.FirstOrDefault(profile => profile.Id == _document.ActiveProfileId) ?? Profiles[0];
+            ShowDocumentInUi();
             StatusMessage = _catalog.Count == 0 ? "No local packs found. Install a validated pack to begin." : "Profiles and local packs loaded.";
         }
         catch (Exception exception)
         {
             StatusMessage = $"Could not load local Ryreap data: {exception.Message}";
         }
+    }
+
+    private void ShowDocumentInUi()
+    {
+        Profiles.Clear();
+        foreach (var profile in _document.Profiles) Profiles.Add(new ProfileViewModel(profile));
+        _selectedProfile = null; // force the setter below to rebuild the pack list even if the same profile is selected
+        SelectedProfile = Profiles.FirstOrDefault(profile => profile.Id == _document.ActiveProfileId) ?? Profiles.FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Rollback: saves the restored document through ProfileStore (atomic, same save rules) and reloads the UI.
+    /// Only Ryreap's own profiles.json is written.
+    /// </summary>
+    private async Task ApplyRestoredProfilesAsync(ProfileDocument restored)
+    {
+        if (restored.Profiles.Count == 0)
+        {
+            var profile = new Profile { Name = "Default", GameBuild = TargetGameBuild };
+            restored.Profiles.Add(profile);
+            restored.ActiveProfileId = profile.Id;
+        }
+        _document = restored;
+        MakeExistingProfileNamesUnique();
+        await _profileStore.SaveAsync(_document);
+        ShowDocumentInUi();
     }
 
     private void CreateProfile()

@@ -28,8 +28,8 @@ public interface IGameLauncher
     PathCheckResult ValidateLauncher(string? path);
 
     /// <summary>
-    /// Starts the chosen executable exactly as it is: no arguments and no launch flags are added.
-    /// Not called anywhere in the app yet; launching is a later task.
+    /// Starts the chosen executable exactly as it is: no arguments, no launch flags, no environment changes.
+    /// Success means the process started; the game itself is not monitored.
     /// </summary>
     Task<LaunchResult> LaunchAsync(string launcherPath, CancellationToken cancellationToken = default);
 }
@@ -65,15 +65,9 @@ public sealed class GameLauncher : IGameLauncher
         var check = ValidateLauncher(launcherPath);
         if (!check.IsValid) return Task.FromResult(new LaunchResult(false, check.Message));
 
-        var fullPath = Path.GetFullPath(launcherPath);
         try
         {
-            using var process = Process.Start(new ProcessStartInfo
-            {
-                FileName = fullPath,
-                WorkingDirectory = Path.GetDirectoryName(fullPath)!,
-                UseShellExecute = false
-            });
+            using var process = Process.Start(CreateStartInfo(launcherPath));
             return Task.FromResult(process is null
                 ? new LaunchResult(false, "The launcher did not start.")
                 : new LaunchResult(true, "Launcher started.", process.Id));
@@ -82,6 +76,22 @@ public sealed class GameLauncher : IGameLauncher
         {
             return Task.FromResult(new LaunchResult(false, $"Could not start the launcher: {exception.Message}"));
         }
+    }
+
+    /// <summary>
+    /// How the launcher is started: the chosen .exe, unchanged. No arguments, no flags, and the environment is
+    /// not touched (it is never read or set here, so the launcher inherits Ryreap's environment as-is).
+    /// The working folder is the launcher's own folder, as when it is double-clicked.
+    /// </summary>
+    public static ProcessStartInfo CreateStartInfo(string launcherPath)
+    {
+        var fullPath = Path.GetFullPath(launcherPath);
+        return new ProcessStartInfo
+        {
+            FileName = fullPath,
+            WorkingDirectory = Path.GetDirectoryName(fullPath)!,
+            UseShellExecute = false
+        };
     }
 }
 
