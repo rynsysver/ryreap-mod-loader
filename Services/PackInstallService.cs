@@ -107,8 +107,8 @@ public sealed class PackInstallService
         await using var stream = File.OpenRead(manifestPath);
         var manifest = await JsonSerializer.DeserializeAsync<PackManifest>(stream, JsonOptions, cancellationToken)
             ?? throw new PackInstallException("pack.json is empty or invalid.");
-        if (string.IsNullOrWhiteSpace(manifest.Id) || !PackIdPattern.IsMatch(manifest.Id))
-            throw new PackInstallException("Pack id is required and may contain only letters, numbers, dots, underscores, and hyphens.");
+        if (!IsValidPackId(manifest.Id))
+            throw new PackInstallException("Pack id is required and may contain only letters, numbers, dots, underscores, and hyphens (and can't be only dots).");
         if (string.IsNullOrWhiteSpace(manifest.Name) || string.IsNullOrWhiteSpace(manifest.Version) || string.IsNullOrWhiteSpace(manifest.GameBuild))
             throw new PackInstallException("Pack id, name, version, and gameBuild are required.");
 
@@ -141,6 +141,13 @@ public sealed class PackInstallService
             file.CopyTo(Path.Combine(destination, file.Name), overwrite: false);
         }
     }
+
+    /// <summary>The installer's pack id rule, shared with the pack builder tool so both always agree.</summary>
+    /// An id made only of dots ("." or "..") is refused: the id becomes a folder name under Packs\, and ".." would
+    /// point at Ryreap's data folder itself.
+    public static bool IsValidPackId(string? id) => !string.IsNullOrWhiteSpace(id) && PackIdPattern.IsMatch(id) && id.Any(character => character != '.');
+    /// <summary>The installer's relative-path rule for manifest paths, shared with the pack builder tool.</summary>
+    public static bool IsSafePackPath(string? path) => path is not null && IsSafeRelativePath(path);
 
     private static bool IsSymlink(ZipArchiveEntry entry) => ((entry.ExternalAttributes >> 16) & 0xF000) == 0xA000;
     private static bool IsSafeRelativePath(string path) => !string.IsNullOrWhiteSpace(path) && !Path.IsPathRooted(path) && path.Replace('\\', '/').Split('/').All(part => part is not "" and not "." and not "..");

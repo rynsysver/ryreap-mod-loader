@@ -293,7 +293,7 @@ public sealed class LaunchTests : IDisposable
     [Fact]
     public async Task GameFolder_IsNeverChanged_ByLaunchOrRollback()
     {
-        var before = Directory.GetFiles(_game.GameFolder).ToDictionary(Path.GetFileName, File.ReadAllText);
+        var before = Directory.GetFiles(_game.GameFolder).ToDictionary(path => Path.GetFileName(path), File.ReadAllText);
         var launch = await CreateAsync("Good");
         await launch.LaunchAsync();
         await launch.AnswerYesAsync();
@@ -301,7 +301,7 @@ public sealed class LaunchTests : IDisposable
         launch.AnswerNo();
         await launch.RestoreAsync();
 
-        var after = Directory.GetFiles(_game.GameFolder).ToDictionary(Path.GetFileName, File.ReadAllText);
+        var after = Directory.GetFiles(_game.GameFolder).ToDictionary(path => Path.GetFileName(path), File.ReadAllText);
         Assert.Equal(before, after);
     }
 

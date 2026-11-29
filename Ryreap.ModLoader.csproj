@@ -7,10 +7,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-  <!-- The test project lives in Tests\; keep its files out of the app build. -->
+  <!-- The test project (Tests\) and tools (Tools\) are separate projects; keep their files out of the app build. -->
   <ItemGroup>
-    <Compile Remove="Tests\**" />
-    <None Remove="Tests\**" />
-    <Page Remove="Tests\**" />
+    <Compile Remove="Tests\**;Tools\**" />
+    <None Remove="Tests\**;Tools\**" />
+    <Page Remove="Tests\**;Tools\**" />
   </ItemGroup>
 </Project>
