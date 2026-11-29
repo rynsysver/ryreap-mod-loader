@@ -100,7 +100,7 @@ public static class PackBuilder
     private static void ValidateOptions(PackBuildOptions options)
     {
         if (!PackInstallService.IsValidPackId(options.Id))
-            throw new PackBuildException($"Invalid pack id '{options.Id}'. Use only letters, numbers, dots, underscores, and hyphens.");
+            throw new PackBuildException($"Invalid pack id '{options.Id}'. Use only letters, numbers, dots, underscores, and hyphens, and not only dots.");
         if (string.IsNullOrWhiteSpace(options.Name)) throw new PackBuildException("--name is required.");
         if (string.IsNullOrWhiteSpace(options.Version) || !VersionPattern.IsMatch(options.Version))
             throw new PackBuildException($"Invalid version '{options.Version}'. Use the form x.y.z, for example 1.0.0.");

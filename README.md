@@ -7,3 +7,9 @@ Data-only .NET 8 WPF foundation for pack manifests, SHA-256 verification, local 
 Profile data is stored in `%LocalAppData%\Ryreap Mod Loader\profiles.json`; packs are discovered below `%LocalAppData%\Ryreap Mod Loader\Packs`, one `pack.json` per pack folder.
 
 Use **Install pack** to choose a `.zip` archive or a folder containing `pack.json`. The installer stages the source, rejects unsafe paths and unlisted files, checks every declared file's size and SHA-256, and only then copies the pack into Ryreap's local pack library. `Samples\Ryreap-Sample-Cosmetic-Pack.zip` is a valid test archive.
+
+## Building packs
+
+`Tools\RyreapPackBuilder` is a command-line tool that turns a folder of assets into a valid `pack.json` and `.zip`
+(correct paths, sizes and SHA-256 hashes), checked with the app's own installer before anything is written.
+See [Tools/RyreapPackBuilder/README.md](Tools/RyreapPackBuilder/README.md) for usage and a full example.
