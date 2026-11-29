@@ -1,0 +1,9 @@
+# Ryreap Mod Loader
+
+Data-only .NET 8 WPF foundation for pack manifests, SHA-256 verification, local profile storage, and a three-pane MVVM shell. No injection, anti-cheat interaction, launcher modification, game-file application, or game launching is included.
+
+`Samples/pack.json` demonstrates the manifest shape. A real pack file is resolved relative to the manifest folder; traversal outside that folder is rejected. `ProfileStore` saves profiles atomically as JSON.
+
+Profile data is stored in `%LocalAppData%\Ryreap Mod Loader\profiles.json`; packs are discovered below `%LocalAppData%\Ryreap Mod Loader\Packs`, one `pack.json` per pack folder.
+
+Use **Install pack** to choose a `.zip` archive or a folder containing `pack.json`. The installer stages the source, rejects unsafe paths and unlisted files, checks every declared file's size and SHA-256, and only then copies the pack into Ryreap's local pack library. `Samples\Ryreap-Sample-Cosmetic-Pack.zip` is a valid test archive.

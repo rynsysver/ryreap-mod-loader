@@ -1,0 +1,55 @@
+{
+  "id": "ryreap.sample.cosmetic",
+  "name": "Ryreap Sample Cosmetic Pack",
+  "author": "Ryreap",
+  "version": "1.0.0",
+  "gameBuild": "15313450",
+  "files": [
+    {
+      "path": "assets/sample-note.txt",
+      "sha256": "5864CE0F1B5143358ECF1A7A0393A0E8F1DE9E49DE6D10082C6168E7EE4CFC16",
+      "sizeBytes": 79
+    }
+  ],
+  "settings": [
+    {
+      "id": "texture-scale",
+      "label": "Texture scale",
+      "kind": "number",
+      "description": "Preview setting only; this app stores the value without applying it to the game.",
+      "minimum": 0.5,
+      "maximum": 2.0,
+      "step": 0.1,
+      "defaultNumber": 1.0
+    },
+    {
+      "id": "high-contrast",
+      "label": "High contrast",
+      "kind": "toggle",
+      "defaultBoolean": false
+    },
+    {
+      "id": "theme",
+      "label": "Theme",
+      "kind": "choice",
+      "defaultText": "mint",
+      "options": [
+        { "value": "mint", "label": "Mint" },
+        { "value": "violet", "label": "Violet" }
+      ]
+    },
+    {
+      "id": "note",
+      "label": "Personal note",
+      "kind": "text",
+      "defaultText": "My cosmetic profile"
+    }
+  ],
+  "keybinds": [
+    {
+      "id": "preview-toggle",
+      "label": "Preview toggle key",
+      "defaultText": "F8"
+    }
+  ]
+}

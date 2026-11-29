@@ -1,0 +1,130 @@
+<Window x:Class="Ryreap.ModLoader.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Ryreap.ModLoader.ViewModels"
+        Title="Ryreap Mod Loader" Height="680" Width="1180" MinHeight="520" MinWidth="900"
+        Background="#15171D" Foreground="#F1F2F6">
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+    <vm:SettingKindVisibilityConverter x:Key="SettingKindVisibilityConverter" />
+    <vm:NonEmptyVisibilityConverter x:Key="NonEmptyVisibilityConverter" />
+    <vm:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter" />
+    <Style TargetType="CheckBox"><Setter Property="Foreground" Value="#F1F2F6"/></Style>
+    <Style TargetType="Button"><Setter Property="Margin" Value="0,0,8,0"/><Setter Property="Padding" Value="10,6"/></Style>
+    <Style TargetType="ListBox"><Setter Property="Background" Value="#20232B"/><Setter Property="BorderBrush" Value="#363A45"/><Setter Property="Foreground" Value="#F1F2F6"/></Style>
+    <Style TargetType="ListBoxItem"><Setter Property="Foreground" Value="#F1F2F6"/><Setter Property="Padding" Value="6,4"/></Style>
+  </Window.Resources>
+  <Grid Margin="16">
+    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="250"/><ColumnDefinition Width="*"/><ColumnDefinition Width="310"/></Grid.ColumnDefinitions>
+
+    <Border Grid.Column="0" Padding="12" Background="#20232B" BorderBrush="#363A45" BorderThickness="1" CornerRadius="6" Margin="0,0,12,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+          <TextBlock Text="Profiles" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8"/>
+          <TextBox Text="{Binding ProfileNameEdit, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+          <WrapPanel Margin="0,0,0,10">
+            <Button Content="Create" Command="{Binding CreateProfileCommand}"/>
+            <Button Content="Rename" Command="{Binding RenameProfileCommand}"/>
+            <Button Content="Duplicate" Command="{Binding DuplicateProfileCommand}"/>
+            <Button Content="Delete" Command="{Binding DeleteProfileCommand}"/>
+          </WrapPanel>
+          <Button Content="Set active" Command="{Binding SetActiveProfileCommand}" HorizontalAlignment="Left" />
+        </StackPanel>
+        <ListBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" DisplayMemberPath="Name" Margin="0,12,0,0"/>
+      </DockPanel>
+    </Border>
+
+    <Border Grid.Column="1" Padding="12" Background="#20232B" BorderBrush="#363A45" BorderThickness="1" CornerRadius="6" Margin="0,0,12,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+          <WrapPanel>
+            <TextBlock Text="Packs in profile" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <Button Content="Install pack" Command="{Binding InstallPackCommand}"/>
+            <Button Content="Open packs folder" Command="{Binding OpenPacksFolderCommand}"/>
+            <Button Content="Refresh" Command="{Binding RefreshCommand}"/>
+          </WrapPanel>
+          <WrapPanel Margin="0,10,0,0">
+            <ComboBox Width="190" ItemsSource="{Binding InstalledPacks}" SelectedItem="{Binding SelectedInstalledPack}" DisplayMemberPath="DisplayName" Margin="0,0,8,0"/>
+            <Button Content="Add to profile" Command="{Binding AddToProfileCommand}"/>
+            <Button Content="Remove from profile" Command="{Binding RemoveFromProfileCommand}"/>
+            <Button Content="↑" Command="{Binding MovePackUpCommand}" Margin="8,0,4,0"/>
+            <Button Content="↓" Command="{Binding MovePackDownCommand}"/>
+          </WrapPanel>
+        </StackPanel>
+        <ListBox ItemsSource="{Binding Packs}" SelectedItem="{Binding SelectedPack}" Margin="0,12,0,0">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <Grid Margin="6">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <CheckBox Grid.Column="0" IsChecked="{Binding Enabled}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <StackPanel Grid.Column="1"><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><TextBlock Text="{Binding Version}" Opacity=".7" FontSize="12"/></StackPanel>
+                <Border Grid.Column="2" Background="#704B16" CornerRadius="3" Padding="6,2" Visibility="{Binding NeedsWarning, Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="Warning" FontSize="11"/></Border>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <Border Grid.Column="2" Padding="12" Background="#20232B" BorderBrush="#363A45" BorderThickness="1" CornerRadius="6">
+      <StackPanel>
+        <TextBlock Text="Pack details" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+        <TextBlock Text="Select a pack in this profile to see its details and settings." TextWrapping="Wrap" Opacity=".7"
+                   Visibility="{Binding HasSelectedPack, Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
+        <!-- Everything below binds to SelectedPack. It is collapsed when no pack is selected, because a failed
+             binding would otherwise leave Visibility at its default (Visible) and show empty banners. -->
+        <StackPanel Visibility="{Binding HasSelectedPack, Converter={StaticResource BooleanToVisibilityConverter}}">
+      <StackPanel DataContext="{Binding SelectedPack}">
+        <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold"/>
+        <TextBlock Text="{Binding Version, StringFormat=Version: {0}}" Margin="0,6,0,0"/>
+        <TextBlock Text="{Binding Author, StringFormat=Author: {0}}" Margin="0,4,0,0"/>
+        <TextBlock Text="{Binding GameBuild, StringFormat=Game build: {0}}" Margin="0,4,0,0"/>
+        <TextBlock Text="{Binding MatchesTargetBuild, StringFormat=Matches build 15313450: {0}}" Margin="0,4,0,0"/>
+        <Border Background="#512A2A" Padding="8" Margin="0,12,0,0" Visibility="{Binding ShowWarning, Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="{Binding WarningText}" TextWrapping="Wrap"/></Border>
+        <Separator Margin="0,18,0,12"/>
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="Reset to defaults" Command="{Binding ResetToDefaultsCommand}"
+                  Visibility="{Binding HasSettings, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+          <TextBlock Text="Settings" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        </DockPanel>
+        <TextBlock Text="This pack has no settings." Opacity=".7" Margin="0,8,0,0"
+                   Visibility="{Binding HasSettings, Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
+        <Border Margin="0,8,0,0" Padding="10" Background="#191B21" BorderBrush="#363A45" BorderThickness="1"
+                Visibility="{Binding HasSettings, Converter={StaticResource BooleanToVisibilityConverter}}">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="260">
+            <ItemsControl ItemsSource="{Binding Settings}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Margin="0,4,0,10">
+                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Opacity=".7" FontSize="11"/>
+                    <DockPanel Visibility="{Binding Kind, Converter={StaticResource SettingKindVisibilityConverter}, ConverterParameter=Number}">
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" MinWidth="36" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                      <Slider Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Value="{Binding NumberValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TickFrequency="{Binding Step}" IsSnapToTickEnabled="True"/>
+                    </DockPanel>
+                    <CheckBox Content="Enabled" IsChecked="{Binding BooleanValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding Kind, Converter={StaticResource SettingKindVisibilityConverter}, ConverterParameter=Toggle}"/>
+                    <ComboBox ItemsSource="{Binding Options}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding Kind, Converter={StaticResource SettingKindVisibilityConverter}, ConverterParameter=Choice}"/>
+                    <TextBox Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Visibility="{Binding Kind, Converter={StaticResource SettingKindVisibilityConverter}, ConverterParameter=Text}"/>
+                    <TextBox Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PreviewKeyDown="KeybindCapture_PreviewKeyDown" Tag="{Binding}" ToolTip="Click and press a key. Backspace or Delete clears it." Visibility="{Binding Kind, Converter={StaticResource SettingKindVisibilityConverter}, ConverterParameter=Keybind}"/>
+                    <TextBlock Text="{Binding Error}" Foreground="#FF7A7A" TextWrapping="Wrap" Visibility="{Binding Error, Converter={StaticResource NonEmptyVisibilityConverter}}"/>
+                    <TextBlock Text="Keybind conflicts with another pack in this profile." Foreground="#FFB45F" TextWrapping="Wrap" Visibility="{Binding HasKeybindConflict, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+      </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Grid.Row="1" Grid.ColumnSpan="3" Margin="0,14,0,0" Padding="10" Background="#20232B" BorderBrush="#363A45" BorderThickness="1" CornerRadius="6">
+      <DockPanel>
+        <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Opacity=".8"/>
+        <Button DockPanel.Dock="Right" Content="Launch MeowNet" IsEnabled="False" ToolTip="Coming next" Margin="8,0,0,0"/>
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

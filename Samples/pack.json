@@ -1,0 +1,27 @@
+{
+  "id": "example.cosmetics",
+  "name": "Example Cosmetic Pack",
+  "version": "1.0.0",
+  "gameBuild": "15313450",
+  "files": [
+    {
+      "path": "assets/example.png",
+      "sha256": "replace-with-a-64-character-sha256-hash",
+      "sizeBytes": 0
+    }
+  ],
+  "settings": [
+    {
+      "id": "enabled",
+      "label": "Enable pack",
+      "kind": "toggle",
+      "defaultValue": true
+    },
+    {
+      "id": "hotkey",
+      "label": "Toggle key",
+      "kind": "keybind",
+      "defaultValue": "F8"
+    }
+  ]
+}
