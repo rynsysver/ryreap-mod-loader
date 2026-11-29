@@ -19,6 +19,9 @@ public sealed class ProfileStore
 
     public async Task<ProfileDocument> LoadAsync(CancellationToken cancellationToken = default)
     {
+        // Forget what we last wrote until a load fully succeeds, so a missing or corrupt file can never
+        // leave stale bytes that would make the next save be skipped.
+        _lastWrittenJson = null;
         if (!File.Exists(_path)) return new ProfileDocument();
         var bytes = await File.ReadAllBytesAsync(_path, cancellationToken);
         var document = JsonSerializer.Deserialize<ProfileDocument>(bytes, JsonOptions) ?? new ProfileDocument();
